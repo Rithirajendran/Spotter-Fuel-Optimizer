@@ -1,0 +1,354 @@
+{
+  "info": {
+    "name": "Spotter Fuel Route Optimizer API v1",
+    "description": "Postman collection for the Spotter Backend Django Engineer Assessment REST API. Includes health check, station catalog endpoints, route optimization (address and coordinates), validation errors, out-of-US rejection, infeasible corridor handling, and Swagger/OpenAPI schema endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/health/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "health", ""]
+        },
+        "description": "Checks database connectivity, fuel station ingestion/geocoding counts, and active cache backend."
+      },
+      "response": [
+        {
+          "name": "200 OK - Healthy (SQLite Local)",
+          "originalRequest": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/health/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "health", ""]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "body": "{\n  \"status\": \"healthy\",\n  \"database\": {\n    \"connected\": true,\n    \"vendor\": \"sqlite\",\n    \"postgis_mode\": false,\n    \"error\": null\n  },\n  \"fuel_stations\": {\n    \"total_records\": 7505,\n    \"geocoded_records\": 7102\n  },\n  \"cache\": {\n    \"backend\": \"locmem\",\n    \"route_ttl_seconds\": 3600\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Optimize Route - Dallas to Houston (Address)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"origin\": {\n    \"address\": \"Dallas, TX, USA\"\n  },\n  \"destination\": {\n    \"address\": \"Houston, TX, USA\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/route/optimize/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "route", "optimize", ""]
+        },
+        "description": "Short single-segment US route (< 500 miles) using human-readable addresses. Resolves origin/destination via Nominatim, fetches one OSRM driving route, and selects the cheapest reachable starting purchase station."
+      },
+      "response": [
+        {
+          "name": "200 OK - Dallas to Houston Observed Output",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"address\": \"Dallas, TX, USA\"\n  },\n  \"destination\": {\n    \"address\": \"Houston, TX, USA\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/route/optimize/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "route", "optimize", ""]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "body": "{\n  \"success\": true,\n  \"route\": {\n    \"origin\": {\n      \"label\": \"Dallas, Dallas County, Texas, United States\",\n      \"state\": \"TX\",\n      \"latitude\": 32.776272,\n      \"longitude\": -96.796856,\n      \"input_type\": \"address\"\n    },\n    \"destination\": {\n      \"label\": \"Houston, Harris County, Texas, United States\",\n      \"state\": \"TX\",\n      \"latitude\": 29.758938,\n      \"longitude\": -95.367697,\n      \"input_type\": \"address\"\n    },\n    \"distance_miles\": 238.48,\n    \"duration_minutes\": 253.38,\n    \"geometry\": {\n      \"type\": \"LineString\",\n      \"coordinates\": [\n        [-96.79675, 32.775945],\n        [-95.367863, 29.758731]\n      ]\n    }\n  },\n  \"vehicle\": {\n    \"max_range_miles\": 500.0,\n    \"fuel_efficiency_mpg\": 10.0\n  },\n  \"fuel_stops\": [\n    {\n      \"stop_order\": 1,\n      \"role\": \"starting_purchase\",\n      \"station_id\": 2186,\n      \"source_station_id\": 63669,\n      \"station_name\": \"One9 #1248\",\n      \"address\": \"I-45, EXIT 271\",\n      \"city\": \"Wilmer\",\n      \"state\": \"TX\",\n      \"latitude\": 32.599015,\n      \"longitude\": -96.681585,\n      \"retail_price_usd\": 2.7557,\n      \"retail_price_raw_usd\": \"2.75566666\",\n      \"route_progress_miles\": 14.9,\n      \"estimated_distance_from_route_miles\": 0.1,\n      \"detour_distance_status\": \"estimated_straight_line\",\n      \"geocoding_quality\": \"Census_Gazetteer_Place_Fallback\",\n      \"segment_start_miles\": 0.0,\n      \"segment_end_miles\": 238.48,\n      \"segment_distance_miles\": 238.48,\n      \"gallons_purchased\": 23.848,\n      \"segment_cost_usd\": 65.72\n    }\n  ],\n  \"fuel_summary\": {\n    \"total_distance_miles\": 238.48,\n    \"total_gallons\": 23.848,\n    \"total_fuel_cost_usd\": 65.72,\n    \"number_of_stops\": 0,\n    \"total_fueling_events\": 1\n  },\n  \"optimization\": {\n    \"algorithm\": \"dynamic_programming\",\n    \"status\": \"optimal\",\n    \"starting_fuel_assumption\": \"Vehicle starts with an empty usable tank and makes an initial fuel purchase at an eligible origin-area station (within the origin corridor along the route) sufficient for the first segment, then purchases exact segment fuel at each subsequent stop so total purchased fuel equals modeled trip consumption and no segment exceeds 500 miles.\",\n    \"corridor_width_miles\": 25.0,\n    \"candidate_stations_evaluated\": 61,\n    \"eligible_origin_stations_count\": 33\n  },\n  \"map\": {\n    \"provider\": \"OpenStreetMap\",\n    \"attribution\": \"© OpenStreetMap contributors\"\n  },\n  \"metadata\": {\n    \"routing_provider\": \"osrm\",\n    \"routing_api_calls\": 1,\n    \"cached\": false,\n    \"origin_geocode_cached\": false,\n    \"destination_geocode_cached\": false\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Optimize Route - Dallas to Chicago (Coordinates, Multi-Stop)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"origin\": {\n    \"latitude\": 32.7767,\n    \"longitude\": -96.7970\n  },\n  \"destination\": {\n    \"latitude\": 41.8781,\n    \"longitude\": -87.6298\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/route/optimize/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "route", "optimize", ""]
+        },
+        "description": "Long-distance US route (~968.60 miles) using coordinates. Requires multiple stops under the 500-mile max range constraint."
+      },
+      "response": [
+        {
+          "name": "200 OK - Dallas to Chicago Summary",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"latitude\": 32.7767,\n    \"longitude\": -96.7970\n  },\n  \"destination\": {\n    \"latitude\": 41.8781,\n    \"longitude\": -87.6298\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/route/optimize/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "route", "optimize", ""]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "body": "{\n  \"success\": true,\n  \"route\": {\n    \"distance_miles\": 968.6,\n    \"duration_minutes\": 1030.69\n  },\n  \"fuel_summary\": {\n    \"total_distance_miles\": 968.6,\n    \"total_gallons\": 96.86,\n    \"total_fuel_cost_usd\": 275.4,\n    \"number_of_stops\": 2,\n    \"total_fueling_events\": 3\n  },\n  \"fuel_stops\": [\n    {\n      \"stop_order\": 1,\n      \"role\": \"starting_purchase\",\n      \"source_station_id\": 63669,\n      \"station_name\": \"One9 #1248\",\n      \"city\": \"Wilmer\",\n      \"state\": \"TX\",\n      \"retail_price_usd\": 2.7557,\n      \"gallons_purchased\": 16.53,\n      \"segment_distance_miles\": 165.3,\n      \"segment_cost_usd\": 45.55\n    },\n    {\n      \"stop_order\": 2,\n      \"role\": \"intermediate_stop\",\n      \"source_station_id\": 68256,\n      \"station_name\": \"EXTRA MILE TRUCK STOP\",\n      \"city\": \"Hooks\",\n      \"state\": \"TX\",\n      \"retail_price_usd\": 2.8173,\n      \"gallons_purchased\": 48.656,\n      \"segment_distance_miles\": 486.56,\n      \"segment_cost_usd\": 137.08\n    },\n    {\n      \"stop_order\": 3,\n      \"role\": \"intermediate_stop\",\n      \"source_station_id\": 69861,\n      \"station_name\": \"HUCKS FOOD & FUEL #379\",\n      \"city\": \"Marion\",\n      \"state\": \"IL\",\n      \"retail_price_usd\": 2.929,\n      \"gallons_purchased\": 31.674,\n      \"segment_distance_miles\": 316.74,\n      \"segment_cost_usd\": 92.77\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. List Fuel Stations (Filtered by State)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/fuel-stations/?state=TX&page=1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "fuel-stations", ""],
+          "query": [
+            {
+              "key": "state",
+              "value": "TX"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Get Fuel Station Detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/fuel-stations/8/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "fuel-stations", "8", ""]
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK - Station #8",
+          "originalRequest": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/fuel-stations/8/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "fuel-stations", "8", ""]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "body": "{\n  \"id\": 8,\n  \"source_station_id\": 44,\n  \"station_name\": \"CIRCLE K #2612042\",\n  \"address\": \"I-35,  EXIT 271\",\n  \"city\": \"Jarrell\",\n  \"state\": \"TX\",\n  \"rack_id\": 595,\n  \"retail_price\": 2.919,\n  \"latitude\": 30.810264,\n  \"longitude\": -97.615122,\n  \"location\": {\n    \"type\": \"Point\",\n    \"coordinates\": [-97.615122, 30.810264]\n  },\n  \"geocoding_status\": \"matched\",\n  \"geocoding_quality\": \"Census_Gazetteer_Place_Fallback\",\n  \"matched_address\": \"Jarrell city, TX\",\n  \"created_at\": \"2026-12-15T13:01:57.924457Z\",\n  \"updated_at\": \"2026-12-15T13:01:57.924457Z\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Invalid Input Validation (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"origin\": {}\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/route/optimize/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "route", "optimize", ""]
+        },
+        "description": "Triggers structured serializer validation errors when required location fields are missing."
+      },
+      "response": [
+        {
+          "name": "400 Bad Request - Validation Error",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/route/optimize/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "route", "optimize", ""]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_error\",\n    \"message\": \"Invalid request payload.\",\n    \"details\": {\n      \"origin\": {\n        \"non_field_errors\": [\n          \"Provide either 'address' or both 'latitude' and 'longitude'.\"\n        ]\n      },\n      \"destination\": [\n        \"This field is required.\"\n      ]\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Out-of-US Location Rejection (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"origin\": {\n    \"latitude\": 43.6532,\n    \"longitude\": -79.3832\n  },\n  \"destination\": {\n    \"latitude\": 32.7767,\n    \"longitude\": -96.7970\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/route/optimize/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "route", "optimize", ""]
+        },
+        "description": "Rejects Toronto, Canada using Shapely US Census state boundary polygon validation rather than a coarse bounding box."
+      },
+      "response": [
+        {
+          "name": "400 Bad Request - Outside US Bounds",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"latitude\": 43.6532,\n    \"longitude\": -79.3832\n  },\n  \"destination\": {\n    \"latitude\": 32.7767,\n    \"longitude\": -96.7970\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/route/optimize/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "route", "optimize", ""]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"outside_us_bounds\",\n    \"message\": \"The origin coordinates (43.65320, -79.38320) are outside the geographic boundaries of the United States.\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "8. Infeasible Fuel Route (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"origin\": {\n    \"latitude\": 34.0522,\n    \"longitude\": -118.2437\n  },\n  \"destination\": {\n    \"latitude\": 37.7749,\n    \"longitude\": -122.4194\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/route/optimize/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "route", "optimize", ""]
+        },
+        "description": "Demonstrates honest infeasibility handling (HTTP 422) when the supplied CSV lacks reachable geocoded stations within the default 25-mile corridor (Los Angeles to San Francisco)."
+      },
+      "response": [
+        {
+          "name": "422 Unprocessable Entity - Infeasible Fuel Route",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"latitude\": 34.0522,\n    \"longitude\": -118.2437\n  },\n  \"destination\": {\n    \"latitude\": 37.7749,\n    \"longitude\": -122.4194\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/route/optimize/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "route", "optimize", ""]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"infeasible_fuel_route\",\n    \"message\": \"No geocoded fuel stations were found within the route corridor.\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "9. OpenAPI 3 Schema (YAML/JSON)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/schema/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "schema", ""]
+        }
+      }
+    }
+  ]
+}
