@@ -1,7 +1,8 @@
-"""REST API views for route optimization and system health check."""
+"""REST API and map dashboard views for route optimization and system health check."""
 
 from django.conf import settings
 from django.db import connection
+from django.views.generic import TemplateView
 from drf_spectacular.utils import OpenApiExample, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
@@ -14,6 +15,22 @@ from apps.routing.serializers import (
     RouteOptimizeResponseSerializer,
 )
 from apps.routing.services.route_optimizer_service import optimize_route_journey
+
+
+class MapView(TemplateView):
+    """Render interactive Leaflet dashboard with configurable basemap tile settings."""
+
+    template_name = "map/index.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["map_tile_config"] = {
+            "tile_url": settings.MAP_TILE_URL,
+            "attribution": settings.MAP_TILE_ATTRIBUTION,
+            "subdomains": settings.MAP_TILE_SUBDOMAINS,
+            "max_zoom": settings.MAP_TILE_MAX_ZOOM,
+        }
+        return context
 
 
 class HealthCheckView(APIView):

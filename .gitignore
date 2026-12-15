@@ -59,3 +59,8 @@ data/processed/*.csv
 data/reports/*.json
 !data/processed/.gitkeep
 !data/reports/.gitkeep
+
+# Local Postman app / VS Code extension workspace sync metadata
+.postman/
+docs/.postman/
+docs/postman/

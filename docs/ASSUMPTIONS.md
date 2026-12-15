@@ -34,6 +34,7 @@ Source file: `fuel-prices-for-be-assessment.csv`
 
 ## 4. Attribution
 
-- Map tiles & geocoding data: `© OpenStreetMap contributors`
+- Map tiles (configurable, defaulting to Esri World Street Map): `Tiles © Esri — Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), NOSTRA, © OpenStreetMap contributors, and the GIS User Community`
+- Forward geocoding data (Nominatim): `© OpenStreetMap contributors`
 - Driving directions: OSRM (`Project OSRM`)
 - US boundary polygons & Gazetteer/Batch geocoding: U.S. Census Bureau

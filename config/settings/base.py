@@ -217,6 +217,22 @@ DEFAULT_CORRIDOR_MILES = float(os.getenv("DEFAULT_CORRIDOR_MILES", "25.0"))
 MAX_VEHICLE_RANGE_MILES = float(os.getenv("MAX_VEHICLE_RANGE_MILES", "500.0"))
 VEHICLE_FUEL_EFFICIENCY_MPG = float(os.getenv("VEHICLE_FUEL_EFFICIENCY_MPG", "10.0"))
 
+# Interactive Map Tile Provider (configurable; defaults to Esri World Street Map for dev/assessment)
+MAP_TILE_URL = os.getenv(
+    "MAP_TILE_URL",
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+)
+MAP_TILE_ATTRIBUTION = os.getenv(
+    "MAP_TILE_ATTRIBUTION",
+    (
+        "Tiles &copy; Esri &mdash; Sources: Esri, HERE, Garmin, USGS, Intermap, "
+        "INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), NOSTRA, "
+        "&copy; OpenStreetMap contributors, and the GIS User Community"
+    ),
+)
+MAP_TILE_SUBDOMAINS = os.getenv("MAP_TILE_SUBDOMAINS", "")
+MAP_TILE_MAX_ZOOM = int(os.getenv("MAP_TILE_MAX_ZOOM", "19"))
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

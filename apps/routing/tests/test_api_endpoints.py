@@ -68,6 +68,11 @@ class APIEndpointsTests(TestCase):
         html = home.content.decode("utf-8")
         self.assertIn("leaflet", html.lower())
         self.assertIn("/static/js/map.js", html)
+        self.assertIn("map-tile-config", html)
+        self.assertIn(
+            "server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile",
+            html,
+        )
 
     @patch("apps.routing.clients.osrm.OSRMClient.get_route")
     def test_optimize_route_coordinates_and_caching(self, mock_get_route):

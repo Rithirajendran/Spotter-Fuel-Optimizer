@@ -13,7 +13,7 @@ A Django REST API and interactive Leaflet.js map application built for the **Spo
   - Bulk-geocodes US addresses offline via the official **U.S. Census Batch Geocoder** (`addressbatch`) and recovers highway-exit addresses (`I-45, EXIT 271`) via the **2024 U.S. Census National Places Gazetteer**, reaching **`7,102 / 7,505` (`94.63%`)** geocoded stations with zero runtime station geocoding during API requests.
 - **Globally Optimal Fuel Stop Selection (Dynamic Programming)**: Uses exact `Decimal` route positions over a monotonic route DAG to minimize total USD expenditure under `MAX_RANGE_MILES = 500` and `FUEL_EFFICIENCY_MPG = 10` (avoiding greedy local traps).
 - **Empty-Tank Start Consistency**: Explicitly models and prices the starting fuel purchase at an eligible origin-area station so `total_gallons == total_distance_miles / 10`.
-- **Interactive Leaflet + OpenStreetMap Dashboard (`/`)**: Renders the route polyline, origin/destination markers, starting vs. intermediate fuel stop markers, station price/segment popups, and cost summary cards.
+- **Interactive Leaflet Map Dashboard (`/`)**: Renders the route polyline, origin/destination markers, starting vs. intermediate fuel stop markers, station price/segment popups, and cost summary cards over configurable basemap tiles (defaulting to keyless **Esri World Street Map** for development/assessment use).
 - **OpenAPI 3 / Swagger (`/api/v1/docs/`) & Postman Collection**: Versioned `/api/v1/` endpoints, consistent error envelopes (`400`, `422`, `502`, `503`), pagination, and filtering.
 
 ---
@@ -33,12 +33,12 @@ flowchart LR
 ```
 
 Detailed documentation:
-- [Architecture Overview](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/docs/ARCHITECTURE.md)
-- [Optimization Algorithm & Math](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/docs/ALGORITHM.md)
-- [Assumptions, Dataset Limitations & Attribution](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/docs/ASSUMPTIONS.md)
-- [Automated Test & Benchmark Report](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/docs/TEST_REPORT.md)
-- [5-Minute Loom Script](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/docs/LOOM_SCRIPT.md)
-- [Final Acceptance Status](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/docs/FINAL_STATUS.md)
+- [Architecture Overview](docs/ARCHITECTURE.md)
+- [Optimization Algorithm & Math](docs/ALGORITHM.md)
+- [Assumptions, Dataset Limitations & Attribution](docs/ASSUMPTIONS.md)
+- [Automated Test & Benchmark Report](docs/TEST_REPORT.md)
+- [5-Minute Loom Script](docs/LOOM_SCRIPT.md)
+- [Final Acceptance Status](docs/FINAL_STATUS.md)
 
 ---
 
@@ -48,7 +48,7 @@ Detailed documentation:
 - **Data & Geospatial**: `pandas` `3.0.6`, `shapely` `2.1.2`, `geopy` `2.4.1`
 - **Databases & Cache**: PostgreSQL + PostGIS (production / Docker Compose) with SQLite local fallback (`DB_ENGINE=sqlite`); Redis optional (`CACHE_BACKEND=redis`) with `LocMemCache` fallback
 - **External Services (Free)**: OSRM public driving API (`router.project-osrm.org`), U.S. Census Batch Geocoder & Places Gazetteer, OpenStreetMap Nominatim (forward address lookup only, rate-limited & cached)
-- **Frontend**: Vanilla JavaScript + HTML/CSS + Leaflet.js + OpenStreetMap tiles
+- **Frontend**: Vanilla JavaScript + HTML/CSS + Leaflet.js + configurable basemap tiles (Esri World Street Map default via `MAP_TILE_URL`)
 
 ---
 
@@ -66,7 +66,7 @@ Source file: `fuel-prices-for-be-assessment.csv`
 | Retail price range | `$2.687333` – `$6.399` per gallon |
 | Geocoded US DB records | `7,102 / 7,505` (`94.63%`) via Census Batch (`867`) + Census Gazetteer (`6,235`) |
 
-See [docs/ASSUMPTIONS.md](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/docs/ASSUMPTIONS.md) for full caveats on highway-exit addresses, estimated straight-line detour distance, and regional sparsity (e.g., California only contains 16 rows).
+See [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md) for full caveats on highway-exit addresses, estimated straight-line detour distance, and regional sparsity (e.g., California only contains 16 rows).
 
 ---
 
@@ -181,7 +181,7 @@ python manage.py runserver
 **Observed Multi-Stop Output (Miami, FL -> New York, NY)**:
 - `1,278.58` miles, `127.858` gallons, `$383.13` total USD, `10` intermediate stops (`11` total fueling events), `max_segment_miles = 497.64 <= 500`.
 
-**Using Postman**: Import [Spotter_Fuel_Route_Optimizer.postman_collection.json](file:///c:/Users/rithi/Desktop/Spotter-Fuel-Optimizer/postman/Spotter_Fuel_Route_Optimizer.postman_collection.json) and ensure `base_url` is set to `http://127.0.0.1:8000`.
+**Using Postman**: Import [Spotter_Fuel_Route_Optimizer.postman_collection.json](postman/Spotter_Fuel_Route_Optimizer.postman_collection.json) and ensure `base_url` is set to `http://127.0.0.1:8000`.
 
 ---
 
@@ -207,4 +207,4 @@ python scripts/benchmark_api.py
 
 - **OSRM `503` / Timeout**: Public OSRM (`router.project-osrm.org`) is a demo server without uptime guarantees; retry briefly or point `OSRM_BASE_URL` to a local/private OSRM container.
 - **No Feasible Route (`422`)**: Occurs when no geocoded CSV station exists near the origin or within `500` miles along the configured `25`-mile corridor (e.g., central California). Optionally pass `"corridor_miles": 40` for sparse corridors.
-- **Attribution**: Map tiles & Nominatim geocoding © OpenStreetMap contributors; driving routes powered by OSRM; bulk station geocoding & US boundary geometries from the U.S. Census Bureau.
+- **Attribution**: Basemap tiles by Esri (`Tiles © Esri — Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), NOSTRA, © OpenStreetMap contributors, and the GIS User Community`); forward geocoding via OpenStreetMap Nominatim (`© OpenStreetMap contributors`); driving routes powered by OSRM; bulk station geocoding & US boundary geometries from the U.S. Census Bureau.

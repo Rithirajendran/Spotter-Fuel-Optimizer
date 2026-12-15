@@ -1,11 +1,35 @@
 (function () {
     "use strict";
 
+    const tileConfigEl = document.getElementById("map-tile-config");
+    let tileConfig = {};
+    if (tileConfigEl && tileConfigEl.textContent) {
+        try {
+            tileConfig = JSON.parse(tileConfigEl.textContent);
+        } catch (err) {
+            console.warn("Invalid map-tile-config JSON; falling back to default Esri World Street Map tiles.", err);
+        }
+    }
+
+    const tileUrl =
+        tileConfig.tile_url ||
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+    const tileAttribution =
+        tileConfig.attribution ||
+        "Tiles &copy; Esri &mdash; Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), NOSTRA, &copy; OpenStreetMap contributors, and the GIS User Community";
+    const tileSubdomains =
+        tileConfig.subdomains !== undefined ? tileConfig.subdomains : "";
+    const tileMaxZoom = Number(tileConfig.max_zoom) || 19;
+
     const map = L.map("map").setView([39.5, -98.35], 4);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: "&copy; OpenStreetMap contributors",
-    }).addTo(map);
+    const tileLayerOptions = {
+        maxZoom: tileMaxZoom,
+        attribution: tileAttribution,
+    };
+    if (tileUrl.includes("{s}") && tileSubdomains) {
+        tileLayerOptions.subdomains = tileSubdomains;
+    }
+    L.tileLayer(tileUrl, tileLayerOptions).addTo(map);
 
     const routeLayerGroup = L.layerGroup().addTo(map);
     const markersLayerGroup = L.layerGroup().addTo(map);
